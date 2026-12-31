@@ -1,31 +1,52 @@
 /**
- * Multi-user collaboration spec — verifies two users sign in into
- * separate browser contexts and the app distinguishes them.
- *
- * Pre-create the test accounts once (counted against your 10-cap):
- *   npx deepspace test-accounts create --email collab-a@deepspace.test --password TestPass123! --name "Collab A"
- *   npx deepspace test-accounts create --email collab-b@deepspace.test --password TestPass123! --name "Collab B"
- *
- * The `users` fixture handles sign-in caching (per-account storageState
- * persisted to `~/.deepspace/playwright-states/`), context creation, and
- * cleanup. No need to manage browser contexts manually.
+ * Two signed-in users. Needs two test accounts:
+ *   npx deepspace test accounts list
  */
-import { test, expect } from 'deepspace/testing'
+import { test, expect, loadAllTestAccounts } from 'deepspace/testing'
+import { callIntegration } from './helpers/api'
+import { captureConsoleErrors } from './helpers/errors'
 
-test('two users render with their own names', async ({ users }) => {
-  const [a, b] = await users(['Collab A', 'Collab B'])
+const usable = loadAllTestAccounts().length
+test.skip(usable < 2, `Needs 2 usable test accounts, found ${usable}.`)
 
-  await Promise.all([a.page.goto('/'), b.page.goto('/')])
+test('two users stay signed in as themselves and cannot call unlisted integrations', async ({ users }) => {
+  const both = await users(2)
+  const errors = both.map((u) => captureConsoleErrors(u.page))
+  await Promise.all(both.map((u) => u.page.goto('/home')))
+  const account = (u: (typeof both)[number]) => u.page.getByLabel('Sign out').locator('..')
+  for (const u of both) await expect(account(u)).toContainText('@', { timeout: 15_000 })
+  const names = await Promise.all(both.map((u) => account(u).innerText()))
+  expect(names[0]).not.toBe(names[1])
+  expect(errors).toEqual([[], []])
 
-  await expect(a.page.getByTestId('app-navigation')).toBeVisible({ timeout: 15_000 })
-  await expect(b.page.getByTestId('app-navigation')).toBeVisible({ timeout: 15_000 })
+  for (const u of both) {
+    const res = await callIntegration(u.page, 'openai/chat-completion')
+    expect(res.status).toBe(404)
+    expect(res.body).toContain('not enabled for this app')
+  }
+})
 
-  await expect(a.page.getByTestId('nav-user-name')).toContainText('Collab A')
-  await expect(b.page.getByTestId('nav-user-name')).toContainText('Collab B')
+test('the digest setting is saved for one user only', async ({ users }) => {
+  const [a, b] = await users(2)
+  const on = /On — a daily summary/
+  const off = /Off — new reads only/
+  await Promise.all([a, b].map((u) => u.page.goto('/following')))
+  await expect(a.page.getByText(on)).toBeVisible({ timeout: 15_000 })
+  // Let the first-visit reading stats land, since the setting lives in that row.
+  await expect(a.page.getByText(/day reading streak/).first()).toBeVisible({ timeout: 10_000 })
+
+  await a.page.getByRole('button', { name: /Email me a digest/ }).click()
+  await expect(a.page.getByText(off)).toBeVisible()
+  await a.page.reload()
+  await expect(a.page.getByText(off)).toBeVisible({ timeout: 15_000 })
+  await expect(b.page.getByText(on)).toBeVisible()
+
+  await a.page.getByRole('button', { name: /Email me a digest/ }).click()
+  await expect(a.page.getByText(on)).toBeVisible()
 })
 
 test('API status page renders loading success and error states', async ({ users }) => {
-  const [user] = await users(['Collab A'])
+  const [user] = await users(1)
   let shouldFail = false
   let requestCount = 0
 
@@ -67,7 +88,7 @@ test('API status page renders loading success and error states', async ({ users 
 })
 
 test('API status page shows local retry after first-load API failure', async ({ users }) => {
-  const [user] = await users(['Collab A'])
+  const [user] = await users(1)
   let requestCount = 0
 
   await user.page.route('**/api/integrations', async (route) => {

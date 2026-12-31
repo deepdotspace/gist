@@ -14,7 +14,9 @@ export function useFollows(userId: string | undefined) {
     orderBy: 'createdAt',
     orderDir: 'desc',
   })
-  const { create, remove } = useMutations<FollowRecord>('follows')
+  const { createConfirmed, remove, ready } = useMutations<FollowRecord>('follows')
+  // Resolves once the server has saved the row, so "Following" is never shown for a lost write.
+  const create = (data: FollowRecord) => createConfirmed(data)
   const follows = userId ? records.filter((r) => r.createdBy === userId) : []
-  return { follows, status, create, remove }
+  return { follows, status, ready, create, remove }
 }

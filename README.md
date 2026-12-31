@@ -50,7 +50,7 @@ and at a shareable `/v/:id` results page.
 ## Develop
 
 ```sh
-npx deepspace login   # one-time
+npx deepspace auth login  # one-time
 npx deepspace dev      # http://localhost:5173
-npx deepspace deploy   # → gist.app.space
+npx deepspace deploy      # → gist.app.space
 ```

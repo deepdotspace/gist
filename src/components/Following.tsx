@@ -31,7 +31,7 @@ export function Following({
   digestOn: boolean
   onToggleDigest: (v: boolean) => void
 }) {
-  const { follows, create, remove } = useFollows(userId)
+  const { follows, ready, create, remove } = useFollows(userId)
   const toast = useToast()
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,7 +40,7 @@ export function Following({
 
   async function addFollow() {
     const v = input.trim()
-    if (!v || busy) return
+    if (!v || busy || !ready) return
     setBusy(true)
     setError(null)
     try {
@@ -102,7 +102,7 @@ export function Following({
             />
             <button
               onClick={addFollow}
-              disabled={busy || !input.trim()}
+              disabled={busy || !ready || !input.trim()}
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}

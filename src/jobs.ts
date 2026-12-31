@@ -11,9 +11,10 @@
 import { buildCronContext, type Job, type JobContext } from 'deepspace/worker'
 import { buildGist } from './lib/server-pipeline'
 import { parseVideoId } from './lib/youtube'
+import { SCOPE_ID } from './scope'
 
 // CronEnv isn't exported; the worker Env structurally satisfies buildCronContext.
-type GistJobEnv = { APP_NAME: string; OWNER_USER_ID?: string }
+type GistJobEnv = { OWNER_USER_ID?: string }
 type CronEnvArg = Parameters<typeof buildCronContext>[0]
 
 export async function runJob(
@@ -32,7 +33,7 @@ export async function runJob(
 
     // Act as the enqueuing user for the record write; integrations bill the owner.
     const actingUserId = job.enqueuedBy || env.OWNER_USER_ID || ''
-    const cx = buildCronContext(env as unknown as CronEnvArg, actingUserId, `app:${env.APP_NAME}`)
+    const cx = buildCronContext(env as unknown as CronEnvArg, actingUserId, SCOPE_ID)
 
     ctx.progress(0.05, 'Starting…')
     const data = await buildGist(

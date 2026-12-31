@@ -66,6 +66,8 @@ export function useStats(userId: string | null | undefined) {
 
   const setEmailDigest = useCallback(
     (on: boolean) => {
+      // Until the saved row has loaded, a create here would add a second one.
+      if (status !== 'ready') return
       if (mine) void put(mine.recordId, { emailDigest: on ? 1 : 0 }).catch(() => {})
       else
         void create({
@@ -76,7 +78,7 @@ export function useStats(userId: string | null | undefined) {
           emailDigest: on ? 1 : 0,
         }).catch(() => {})
     },
-    [mine, put, create],
+    [mine, status, put, create],
   )
 
   return { stats, setEmailDigest }

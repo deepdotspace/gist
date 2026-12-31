@@ -9,6 +9,7 @@ import type { CronTask } from 'deepspace/worker'
 import { buildCronContext } from 'deepspace/worker'
 import { buildGist } from './lib/server-pipeline'
 import { fetchChannelFeed } from './lib/channel'
+import { SCOPE_ID } from './scope'
 
 export const tasks: CronTask[] = [
   { name: 'auto-gist-digest', schedule: '0 8 * * *', timezone: 'America/New_York' },
@@ -28,8 +29,7 @@ export async function runTask(name: string, env: Env): Promise<void> {
 }
 
 export async function runAutoGistDigest(env: Env): Promise<void> {
-  const scope = `app:${env.APP_NAME}`
-  const owner = buildCronContext(env as unknown as CronEnvArg, env.OWNER_USER_ID, scope)
+  const owner = buildCronContext(env as unknown as CronEnvArg, env.OWNER_USER_ID, SCOPE_ID)
 
   const follows = (await owner.records.query('follows', { limit: 1000 })) as Envelope[]
   if (!follows.length) return
@@ -51,7 +51,7 @@ export async function runAutoGistDigest(env: Env): Promise<void> {
   let budget = MAX_GISTS_PER_RUN
 
   for (const [userId, userFollows] of byUser) {
-    const cx = buildCronContext(env as unknown as CronEnvArg, userId, scope)
+    const cx = buildCronContext(env as unknown as CronEnvArg, userId, SCOPE_ID)
     const call = (endpoint: string, body: unknown) =>
       cx.integrations.call(endpoint, body as Record<string, unknown>)
     const newGists: { title: string; recordId: string; channel: string }[] = []

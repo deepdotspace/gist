@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useJobs } from 'deepspace'
 import { SCOPE_ID } from '../constants'
 import { parseVideoId } from '../lib/youtube'
@@ -47,7 +47,10 @@ export interface VideoRecord extends VideoMeta, GistContent {
  * the reading list when the job finishes.
  */
 export function useGist() {
-  const { enqueue, jobs } = useJobs<{ url: string }>(SCOPE_ID)
+  const { enqueue, jobs, connected } = useJobs<{ url: string }>(SCOPE_ID)
+  // The latest connection, since it opens (and is replaced) after the first render.
+  const queue = useRef({ enqueue, connected })
+  queue.current = { enqueue, connected }
   const [jobId, setJobId] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -84,7 +87,11 @@ export function useGist() {
         return null
       }
       try {
-        const id = await enqueue('gist-video', { url: input })
+        // The job connection opens a moment after the page does.
+        for (let i = 0; i < 50 && !queue.current.connected; i++) {
+          await new Promise((r) => setTimeout(r, 200))
+        }
+        const id = await queue.current.enqueue('gist-video', { url: input })
         setJobId(id)
         return id
       } catch {
@@ -92,7 +99,7 @@ export function useGist() {
         return null
       }
     },
-    [enqueue],
+    [],
   )
 
   const reset = useCallback(() => {

@@ -22,7 +22,7 @@ export default function App() {
           {/* data-testid="app-root" is the canonical "app shell mounted" hook
               every test relies on. Don't rename without updating templates/tests.
               No global chrome — the app IS the GistApp workspace shell. */}
-          <div data-testid="app-root" className="h-screen overflow-hidden bg-background text-foreground">
+          <div data-testid="app-root" className="h-dvh overflow-hidden bg-background text-foreground">
             <Suspense
               fallback={
                 <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -80,7 +80,7 @@ function AuthBoot({ children }: { children: ReactNode }) {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background text-muted-foreground">
+      <div className="flex items-center justify-center min-h-dvh bg-background text-muted-foreground">
         Loading...
       </div>
     )

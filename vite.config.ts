@@ -1,14 +1,19 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import generouted from '@generouted/react-router/plugin'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import checker from 'vite-plugin-checker'
+import { deepspaceBuild } from 'deepspace/build'
+
+const appDir = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
   plugins: [
     react(),
     generouted(),
     cloudflare(),
+    deepspaceBuild({ appDir }),
     // Runs the Rules of Hooks lint (see eslint.config.js) automatically, so
     // there's no separate step to remember: a violation surfaces as an overlay
     // during `deepspace dev` and fails the build during `deepspace deploy`.
@@ -32,9 +37,8 @@ export default defineConfig({
     // transient "Cannot read properties of null (reading 'useState')" can surface before
     // the error boundary recovers. Point the scanner at the route files (plus the html
     // entry) so the first optimize pass is complete and no late re-optimize fires.
-    // Scoped to src/pages (NOT all of src) so worker-only modules — actions, cron, jobs,
-    // ai, which import deepspace/worker — are not dragged into the client optimizer.
+    // Client components only, so worker modules (actions, cron, jobs) stay out.
     // Dev-only; `vite build` ignores optimizeDeps.
-    entries: ['./index.html', './src/pages/**/*.tsx'],
+    entries: ['./index.html', './src/**/*.tsx'],
   },
 })

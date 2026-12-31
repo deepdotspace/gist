@@ -6,8 +6,10 @@ main = "worker.ts"
 [assets]
 directory = "dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/ws/*", "/internal/*", "/v1/*", "/_deepspace/*"]
+# A miss reaches worker.ts, which serves the app shell for a client route and a
+# real 404 for a file that no longer exists.
+not_found_handling = "none"
+run_worker_first = ["/api/*", "/ws/*", "/internal/*", "/v1/*", "/_deepspace/*", "/llms.txt", "/llms-full.txt", "/.well-known/mcp", "/.well-known/mcp.json", "/.well-known/mcp/*"]
 
 [[migrations]]
 tag = "v1"

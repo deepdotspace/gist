@@ -272,6 +272,7 @@ export function Reader({
   }
 
   async function downloadPdf() {
+    if (!isSignedIn) return setShowAuth(true)
     setPdfBusy(true)
     try {
       await downloadGistPdf(meta, gist)
